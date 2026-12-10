@@ -1,5 +1,7 @@
 # ADWB
 
+English · [简体中文](README.zh-CN.md)
+
 **Direct Android debugging without the native `adb` binary.**
 
 ADWB stands for **Android Debugging Without the Binary**. It is designed for **DeepSeek Harness on mobile devices**, with HarmonyOS DSHM as the first target: run owner-approved, read-only Android diagnostics from a phone without a computer in the loop.
