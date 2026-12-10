@@ -50,3 +50,9 @@ Set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh headless
 Only traditional, already enabled TCP ADB with an already approved RSA key is supported. Android 11+ wireless pairing/TLS is not implemented, and a connection that skips RSA authentication is rejected. Traditional ADB does not authenticate the device to the client and is not encrypted. Use a trusted, isolated local link, verify the endpoint independently, and never expose ADB to the internet. The Toolkit never turns on ADB. For a vehicle, validate only while parked. Return values are format-limited, but Harness may send them to its configured model provider; phone-local execution does not imply local inference.
 
 See [Progress](PROGRESS.md) for mobile validation milestones and [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses.
+
+## Acknowledgments
+
+- [Tango ADB (ya-webadb)](https://github.com/yume-chan/ya-webadb), by Simon Chan and contributors, provides the ADB protocol implementation used by ADWB. The [original MIT notice](licenses/Tango-ADB-MIT.txt) is included.
+- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), by DeepSeek AI and contributors, provides the plugin and agent runtime. See the [official Web UI quickstart](https://deepseek-harness.github.io/deepseek-harness/en/guide/quickstart).
+- [DSHM](https://github.com/sol5766/dshm), by sol5766 and contributors, brings DeepSeek Harness to HarmonyOS and is ADWB’s first mobile target. ADWB is independent; DSHM compatibility is not yet verified.
