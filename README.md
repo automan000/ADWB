@@ -18,8 +18,9 @@ Then run node dist/cli.js --help. The mock server listens only on loopback and u
 
     npm install --prefix /tmp/agent-adb-harness @deepseek-ai/dsh@0.2.2-rc.5
     node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh
+    node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web
 
-This runs the actual Harness Agent. A local scripted model emits the tool call and checks the returned result. It does not measure real model selection of tools or test HarmonyOS.
+The optional web argument exercises the official PC Web profile on Linux: start the official dsh web command, fetch the Web UI HTML, and send a prompt through the Web session API. The actual Harness Agent loads the plugin and returns SDK 34 from an authenticated loopback Mock adbd. The model is a local fixture. This does not test browser rendering, real model tool choice, mobile DSHM, or a vehicle.
 
 ## Owner configuration
 
@@ -43,7 +44,7 @@ After building, put this in an owner-managed overlay (substitute the absolute bu
         - id: agent-adb-toolkit
           name: '/path/to/agent-adb-toolkit/dist/dsh-plugin.js'
 
-Set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh headless --patch /path/to/overlay.yml or apply the same overlay to a compatible profile. The tool is adb_android_version and accepts only android-sdk or android-release. With no configured path it does not register. Use a read-only Harness profile and protect config and key from other agent tools. Restrictions here apply to this Toolkit, not to the host's independent shell, file, or provider plugins.
+Set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh web --patch /path/to/overlay.yml for the PC Web UI, or dsh headless --patch /path/to/overlay.yml for unattended tests. The tool is adb_android_version and accepts only android-sdk or android-release. With no configured path it does not register. Use a read-only Harness profile and protect config and key from other agent tools. Restrictions here apply to this Toolkit, not to the host's independent shell, file, or provider plugins.
 
 ## Security and compatibility
 

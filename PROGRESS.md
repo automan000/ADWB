@@ -5,6 +5,7 @@
 | Development environment | Dot Cloud: Node 24.22.3, npm 11.21.3, Git 2.56.1; official dsh 0.2.2-rc.5 installed separately | Complete |
 | CLI and Tango transport | 9 loopback tests, normal and --jitless: accepted/rejected RSA challenge, legacy/v2 Shell, fixed file read, deadline, endpoint and operation restrictions | Complete |
 | Official Harness plugin | Standard headless Agent dispatch with loopback model fixture and mock adbd; returns parsed Android SDK 34 | Complete for cloud mock |
+| Official PC Web profile | Standard dsh web on Linux served the UI HTML, accepted a Web session prompt and returned SDK 34 from the actual plugin via Mock adbd | Complete for Web service and plugin; browser rendering not verified |
 | Third-party notices | Lockfile inventory, six runtime licenses and verbatim Tango ADB notice | Complete for this snapshot |
 | GitHub / npm publication | Git source snapshot prepared; not yet published | Pending GitHub repository access |
 | HarmonyOS DSHM | Need installed version, embedded core version and supported plugin-load method | Requires phone validation |
