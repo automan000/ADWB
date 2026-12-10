@@ -2,18 +2,19 @@ import { createPrivateKey } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isIPv4 } from 'node:net';
+import { isAbsolute } from 'node:path';
 import { onDevice } from './transport.js';
 const presets = { 'android-sdk': 'ro.build.version.sdk', 'android-release': 'ro.build.version.release' };
 export function isPreset(s) {
     return typeof s === 'string' && Object.hasOwn(presets, s);
 }
-function restrictedIp(host) {
+export function restrictedIp(host) {
     if (!isIPv4(host))
         return false;
     const [a, b] = host.split('.').map(Number);
     return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
-async function configAndKey(path) {
+async function configAndKey(source) {
     async function readLocal(file, limit, secret = false) {
         const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
         try {
@@ -38,10 +39,10 @@ async function configAndKey(path) {
             await handle.close();
         }
     }
-    const c = JSON.parse((await readLocal(path, 8192)).toString('utf8'));
+    const c = typeof source === 'string' ? JSON.parse((await readLocal(source, 8192)).toString('utf8')) : source;
     if (!c || Array.isArray(c) || c.authorized !== true || typeof c.host !== 'string' || !restrictedIp(c.host)
         || !Number.isInteger(c.port) || c.port < 1 || c.port > 65535 || typeof c.keyFile !== 'string'
-        || !c.keyFile.startsWith('/'))
+        || !isAbsolute(c.keyFile))
         throw new Error('Expected an authorized private IPv4 endpoint, valid port and absolute keyFile');
     const ms = c.timeoutMs ?? 5000;
     if (!Number.isInteger(ms) || ms < 100 || ms > 15000)

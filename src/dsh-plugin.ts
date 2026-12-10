@@ -1,12 +1,33 @@
-import { diagnose,isPreset } from './diagnostics.js';
-import { isAbsolute } from 'node:path';
+import { diagnose,isPreset,restrictedIp,type OwnerDevice } from './diagnostics.js';
+import { isAbsolute,join } from 'node:path';
+import { homedir } from 'node:os';
+import Schema from '@deepseek-ai/schemastery';
+
+export const Config=Schema.object({
+  host:Schema.string().default('').pattern(/^(?:|(?:[0-9]{1,3}\.){3}[0-9]{1,3})$/).volatile(),
+  port:Schema.number().min(1).max(65535).step(1).default(5555).volatile(),
+  keyFile:Schema.string().max(4096).default('').volatile(),
+  approvedTarget:Schema.string().max(4500).default('').volatile(),
+  // Only an explicit developer overlay can opt in to legacy env configuration.
+  useLegacyEnv:Schema.boolean().default(false),
+});
+type Config=ReturnType<typeof Config>;
 
 export const name='agent-adb-toolkit';
 export const inject=['tools'];
 type RegistryContext={tools:{register(tool:unknown):unknown}};
-export function apply(ctx:RegistryContext){
-  const config=process.env.AGENT_ADB_CONFIG;
-  if(!config || !isAbsolute(config)) return;  // No tool is exposed without operator opt-in.
+export function apply(ctx:RegistryContext,config:Config){
+  // Host setup is inert: do not read a key or contact an endpoint here.
+  function selectedDevice(): string|OwnerDevice|undefined {
+    if(config.useLegacyEnv){
+      const path=process.env.AGENT_ADB_CONFIG;
+      return path && isAbsolute(path) ? path : undefined;
+    }
+    const host=config.host.get();
+    const port=config.port.get(), keyFile=config.keyFile.get();
+    if(!restrictedIp(host)||config.approvedTarget.get()!==JSON.stringify([host,port,keyFile])) return undefined;
+    return {authorized:true,host,port,keyFile:keyFile||join(homedir(),'.android','adbkey')};
+  }
   ctx.tools.register({
     name:'adb_android_version',
     description:'Return Android SDK level or release of the single owner-configured device. Read-only.',
@@ -19,7 +40,9 @@ export function apply(ctx:RegistryContext){
     async execute(args:unknown,exec:{signal:AbortSignal}){
       if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length!==1||
         !Object.hasOwn(args,'preset')||!isPreset((args as {preset:unknown}).preset)) throw new Error('Unsupported diagnostic input');
-      try { return await diagnose(config,(args as {preset:unknown}).preset,exec.signal); }
+      const device=selectedDevice();
+      if(!device) throw new Error('ADWB is not authorized. Open Plugins → dsh-adwb → Configure.');
+      try { return await diagnose(device,(args as {preset:unknown}).preset,exec.signal); }
       catch { exec.signal.throwIfAborted(); throw new Error('ADB diagnostic failed; check owner configuration and the trusted local link'); }
     },
   });

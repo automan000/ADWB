@@ -2,6 +2,7 @@ import { createPrivateKey } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isIPv4 } from 'node:net';
+import { isAbsolute } from 'node:path';
 import { onDevice } from './transport.js';
 import type { ReadableStream } from '@yume-chan/stream-extra';
 
@@ -10,12 +11,12 @@ export type Preset = keyof typeof presets;
 export function isPreset(s: unknown): s is Preset {
   return typeof s === 'string' && Object.hasOwn(presets,s);
 }
-function restrictedIp(host:string):boolean {
+export function restrictedIp(host:string):boolean {
   if(!isIPv4(host)) return false;
   const [a,b]=host.split('.').map(Number);
   return a===127 || a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168);
 }
-async function configAndKey(path:string) {
+async function configAndKey(source:string|OwnerDevice) {
   async function readLocal(file:string, limit:number, secret=false) {
     const handle=await open(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
     try {
@@ -33,10 +34,10 @@ async function configAndKey(path:string) {
       return bytes.subarray(0,size);
     } finally {await handle.close();}
   }
-  const c=JSON.parse((await readLocal(path,8192)).toString('utf8'));
+  const c=typeof source==='string' ? JSON.parse((await readLocal(source,8192)).toString('utf8')) : source;
   if(!c || Array.isArray(c) || c.authorized !== true || typeof c.host!=='string' || !restrictedIp(c.host)
      || !Number.isInteger(c.port) || c.port<1 || c.port>65535 || typeof c.keyFile!=='string'
-     || !c.keyFile.startsWith('/')) throw new Error('Expected an authorized private IPv4 endpoint, valid port and absolute keyFile');
+     || !isAbsolute(c.keyFile)) throw new Error('Expected an authorized private IPv4 endpoint, valid port and absolute keyFile');
   const ms=c.timeoutMs??5000;
   if(!Number.isInteger(ms)||ms<100||ms>15000) throw new Error('timeoutMs must be 100–15000');
   const raw=await readLocal(c.keyFile,16384,true);
@@ -63,7 +64,9 @@ async function collect(stream:ReadableStream<Uint8Array>, limit:number) {
   } finally {reader.releaseLock();}
 }
 
-export async function diagnose(path:string,preset:unknown, signal?:AbortSignal) {
+export interface OwnerDevice { authorized:true; host:string; port:number; keyFile:string; timeoutMs?:number }
+
+export async function diagnose(path:string|OwnerDevice,preset:unknown, signal?:AbortSignal) {
   if(!isPreset(preset)) throw new Error('Unsupported read-only diagnostic');
   const command='getprop '+presets[preset];
   const c=await configAndKey(path);

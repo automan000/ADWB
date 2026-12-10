@@ -4,6 +4,9 @@ Runtime dependencies locked in package-lock.json:
 
 | Package | Version | License | Text |
 | --- | --- | --- | --- |
+| @deepseek-ai/cosmokit | 1.9.0 | MIT | [Notice](licenses/deepseek-ai-cosmokit-LICENSE.txt) |
+| @deepseek-ai/schemastery | 3.19.0 | MIT | [Notice](licenses/deepseek-ai-schemastery-LICENSE.txt) |
+| @standard-schema/spec | 1.1.0 | MIT | [Notice](licenses/standard-schema-spec-LICENSE.txt) |
 | @yume-chan/adb | 2.6.4 | MIT | [Notice](licenses/yume-chan-adb-LICENSE.txt) |
 | @yume-chan/async | 4.2.2 | MIT | [Notice](licenses/yume-chan-async-LICENSE.txt) |
 | @yume-chan/event | 2.0.0 | MIT | [Notice](licenses/yume-chan-event-LICENSE.txt) |

@@ -12,13 +12,23 @@ The project ships an independent TypeScript CLI and a DeepSeek Harness plugin. T
 
 ## Install the plugin in DeepSeek Harness (PC)
 
-Tested with official DSH 0.2.2-rc.5 and pnpm 11.25.0 on Linux. The DSH plugin manager requires pnpm on PATH (if missing, install it with npm install -g pnpm@11.25.0). In a terminal with the official dsh CLI:
+In official DSH Web, open **Plugins → Install a third-party plugin** and paste this package spec:
 
-    dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
+```text
+github:automan000/ADWB
+```
 
-The Git package includes prebuilt JavaScript and the native DSH bundle manifest. No npm publication or install-time build is required. Pin a reviewed commit for a reproducible install by appending #<commit-sha> to the GitHub package spec.
+Or use the official CLI (Linux test environment: DSH `0.2.2-rc.5`, pnpm `11.25.0` on PATH):
 
-Set AGENT_ADB_CONFIG to the absolute path of an owner-managed config (see below), then start dsh web. No tool is registered without an explicit config. Installing the bundle does not authorize a device. Do not apply the developer overlay as well as installing the bundle. This is a PC Harness package, not a HarmonyOS app or a verified mobile DSHM import link.
+```sh
+dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
+```
+
+The Git package includes prebuilt JavaScript and the DSH bundle manifest. No npm publication or install-time build is required. Appending `#<commit-sha>` pins ADWB source, not versions of all transitive dependencies.
+
+**First device:** Enable the bundle if the installer offers **Enable now**, then open **Plugins → dsh-adwb → Configure** on the ADWB row. Enter the device's private IPv4 address, confirm read-only authorization, and save. Port `5555` is filled in automatically. The key path can stay blank if the DSH Host's `~/.android/adbkey` is already approved by that device; otherwise enter the absolute path to an approved local key. Never paste key contents. No JSON file or environment variable is needed. Saving does not contact the device; the next permitted Agent diagnostic does. Changing the target requires confirming it again; clear authorization and save to block subsequent calls.
+
+This is the PC plugin. HarmonyOS DSHM import, its settings UI, and its access to an approved key are not yet verified.
 
 To remove the bundle:
 
@@ -38,7 +48,7 @@ Then run node dist/cli.js --help. The mock server listens only on loopback and u
 
 The optional web argument exercises the official PC Web profile on Linux: start the official dsh web command, fetch the Web UI HTML, and send a prompt through the Web session API. The actual Harness Agent loads the plugin and returns SDK 34 from an authenticated loopback Mock adbd. The model is a local fixture. This does not test browser rendering, real model tool choice, mobile DSHM, or a vehicle.
 
-## Owner configuration
+## Owner configuration for the standalone CLI
 
 Keep the JSON and previously approved RSA private key outside the agent's writable workspace. The key must be accessible only to its owner and never pasted into prompts, logs or issues. Adjust sample values to the verified endpoint. The authorized flag is explicit local opt-in, not proof of ownership.
 
@@ -59,8 +69,10 @@ When developing without an installed bundle, build locally and put this in an ow
     - insert:
         - id: agent-adb-toolkit
           name: '/path/to/agent-adb-toolkit/dist/dsh-plugin.js'
+          config:
+            useLegacyEnv: true
 
-Set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh web --patch /path/to/overlay.yml for the PC Web UI, or dsh headless --patch /path/to/overlay.yml for unattended tests. The tool is adb_android_version and accepts only android-sdk or android-release. With no configured path it does not register. Use a read-only Harness profile and protect config and key from other agent tools. Restrictions here apply to this Toolkit, not to the host's independent shell, file, or provider plugins.
+For this development-only overlay, set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh web --patch /path/to/overlay.yml for the PC Web UI, or dsh headless --patch /path/to/overlay.yml for unattended tests. The tool is adb_android_version and accepts only android-sdk or android-release. With no authorized device, it rejects before opening a connection. Do not combine the developer overlay with an installed bundle. Use a read-only Harness profile and protect config and key from other agent tools. Restrictions here apply to this Toolkit, not to the host's independent shell, file, or provider plugins.
 
 ## Security and compatibility
 

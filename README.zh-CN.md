@@ -12,15 +12,23 @@ ADWB 是 **Android Debugging Without the Binary** 的缩写。项目面向移动
 
 ## 安装到官方 DeepSeek Harness（PC）
 
-已在 Linux 上使用官方 DSH `0.2.2-rc.5` 和 pnpm `11.25.0` 验证。请先安装官方 `dsh` CLI，并确保 `pnpm` 在 `PATH` 上；如未安装 pnpm，可运行 `npm install -g pnpm@11.25.0`。
+在官方 DSH Web 的侧栏打开 **插件 → 安装第三方插件**，粘贴：
+
+```text
+github:automan000/ADWB
+```
+
+也可以用官方命令行安装（Linux 测试环境：DSH `0.2.2-rc.5`，`PATH` 上有 pnpm `11.25.0`）：
 
 ```sh
 dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
 ```
 
-GitHub 安装包含预编译的 JavaScript 和 DSH 插件清单，不需要在 npm 上发布，也不需要安装时构建。若要复现某次安装，可在 `github:automan000/ADWB` 后加上 `#<commit-sha>`，固定到已审查的提交。
+GitHub 安装包已经包含编译好的 JavaScript 和 DSH 插件清单，不需要在 npm 发布，也不需要安装时编译。在安装地址后加 `#<commit-sha>` 可固定 ADWB 源码，但不会锁定所有传递依赖。
 
-把环境变量 `AGENT_ADB_CONFIG` 设为设备所有者配置文件的绝对路径（见下文），然后运行 `dsh web`。未显式提供配置时，插件不会注册工具；安装插件本身不会授权任何设备。安装后不要再加载开发用 overlay。这条命令用于 PC 版 Harness，不是鸿蒙应用安装包，也不是已验证的 DSHM 导入链接。
+**第一次连接：** 如果安装器显示「立即启用」，先启用插件。然后打开 **插件 → dsh-adwb → ADWB 插件行的「配置」**，填设备的私有 IPv4 地址，勾选只读授权并保存。端口默认填好 `5555`。如果设备已认可 DSH Host 的 `~/.android/adbkey`，密钥路径可以留空；否则填已获认可的本机密钥绝对路径。不要粘贴私钥内容。**不需要手写 JSON，也不需要设置环境变量。** 保存不会连接设备；后续发起只读诊断时才会连接。换目标须重新确认；取消勾选授权并保存可阻止后续调用。
+
+这是 PC 版插件。鸿蒙 DSHM 上的导入、配置界面和密钥访问尚未验证。
 
 卸载：
 
@@ -49,7 +57,7 @@ node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web
 
 带 `web` 参数的测试会启动 Linux 上的官方 `dsh web`，读取 Web UI 的 HTML，再通过会话 API 发送请求。实际 Harness Agent 调用插件，从通过认证的本机 Mock adbd 读到 SDK 版本 `34`。模型由本地测试替身模拟。测试不覆盖浏览器渲染、真实模型自主选择工具、鸿蒙 DSHM 或车机。
 
-## 设备所有者配置
+## 独立 CLI 的设备所有者配置
 
 把 JSON 配置和设备已授权的 RSA 私钥放在 Agent 不可写的工作区之外。私钥只应由所有者访问，不要贴到提示词、日志或 Issue 中。请将示例里的地址和路径替换为已核实的值。`authorized: true` 是本地明确授权开关，不是设备所有权证明。
 
@@ -75,9 +83,11 @@ node dist/cli.js --config /private/owner/device.local.json pull-hosts > hosts-co
 - insert:
     - id: agent-adb-toolkit
       name: '/path/to/agent-adb-toolkit/dist/dsh-plugin.js'
+      config:
+        useLegacyEnv: true
 ```
 
-把 `AGENT_ADB_CONFIG` 设为配置 JSON 的绝对路径。PC Web UI 使用 `dsh web --patch /path/to/overlay.yml`，无界面测试使用 `dsh headless --patch /path/to/overlay.yml`。插件工具 `adb_android_version` 只接受 `android-sdk` 和 `android-release`；未指定配置路径时不会注册。请使用只读的 Harness 配置，并保护配置和密钥不被其他 Agent 工具访问。这里的限制只约束 ADWB，不约束 Harness 自带的 Shell、文件或模型服务插件。
+仅在使用这个开发用 overlay 时，把 `AGENT_ADB_CONFIG` 设为配置 JSON 的绝对路径。PC Web UI 使用 `dsh web --patch /path/to/overlay.yml`，无界面测试使用 `dsh headless --patch /path/to/overlay.yml`。插件工具 `adb_android_version` 只接受 `android-sdk` 和 `android-release`；未授权设备时，调用会在打开连接前被拒绝。不要把开发用 overlay 和已安装的插件包同时启用。请使用只读的 Harness 配置，并保护配置和密钥不被其他 Agent 工具访问。这里的限制只约束 ADWB，不约束 Harness 自带的 Shell、文件或模型服务插件。
 
 ## 安全与兼容性
 
