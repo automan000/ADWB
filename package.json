@@ -12,9 +12,11 @@
   "dependencies": {
     "@deepseek-ai/schemastery": "3.19.0",
     "@yume-chan/adb": "2.6.4",
-    "@yume-chan/stream-extra": "2.6.1"
+    "@yume-chan/stream-extra": "2.6.1",
+    "multicast-dns": "7.2.5"
   },
   "devDependencies": {
+    "@types/multicast-dns": "7.2.4",
     "@types/node": "24.19.4",
     "typescript": "7.0.2"
   },

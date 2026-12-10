@@ -2,6 +2,7 @@ import { diagnose, isPreset, restrictedIp } from './diagnostics.js';
 import { isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
 import Schema from '@deepseek-ai/schemastery';
+import { DISCOVERY_PATH, discoveryHandler } from './discovery.js';
 export const Config = Schema.object({
     host: Schema.string().default('').pattern(/^(?:|(?:[0-9]{1,3}\.){3}[0-9]{1,3})$/).volatile(),
     port: Schema.number().min(1).max(65535).step(1).default(5555).volatile(),
@@ -13,6 +14,11 @@ export const Config = Schema.object({
 export const name = 'agent-adb-toolkit';
 export const inject = ['tools'];
 export function apply(ctx, config) {
+    // The exact Fetch route uses DSH's owner-only, authenticated HTTP carrier.
+    const search = discoveryHandler();
+    ctx.inject?.(['connection'], web => {
+        web.connection.fetch.register({ path: DISCOVERY_PATH, methods: ['POST'], requestBody: 'buffered', fetch: search });
+    });
     // Host setup is inert: do not read a key or contact an endpoint here.
     function selectedDevice() {
         if (config.useLegacyEnv) {

@@ -2,6 +2,7 @@ import { diagnose,isPreset,restrictedIp,type OwnerDevice } from './diagnostics.j
 import { isAbsolute,join } from 'node:path';
 import { homedir } from 'node:os';
 import Schema from '@deepseek-ai/schemastery';
+import {DISCOVERY_PATH,discoveryHandler} from './discovery.js';
 
 export const Config=Schema.object({
   host:Schema.string().default('').pattern(/^(?:|(?:[0-9]{1,3}\.){3}[0-9]{1,3})$/).volatile(),
@@ -15,8 +16,16 @@ type Config=ReturnType<typeof Config>;
 
 export const name='agent-adb-toolkit';
 export const inject=['tools'];
-type RegistryContext={tools:{register(tool:unknown):unknown}};
+type DiscoveryContext={connection:{fetch:{register(route:{
+  path:string;methods:readonly ['POST'];requestBody:'buffered';fetch(request:Request):Promise<Response>;
+}):unknown}}};
+type RegistryContext={tools:{register(tool:unknown):unknown};inject?(keys:string[],apply:(ctx:DiscoveryContext)=>void):unknown};
 export function apply(ctx:RegistryContext,config:Config){
+  // The exact Fetch route uses DSH's owner-only, authenticated HTTP carrier.
+  const search=discoveryHandler();
+  ctx.inject?.(['connection'],web=>{
+    web.connection.fetch.register({path:DISCOVERY_PATH,methods:['POST'],requestBody:'buffered',fetch:search});
+  });
   // Host setup is inert: do not read a key or contact an endpoint here.
   function selectedDevice(): string|OwnerDevice|undefined {
     if(config.useLegacyEnv){

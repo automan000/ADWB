@@ -10,6 +10,7 @@
 | Third-party notices | Lockfile inventory, runtime licenses and verbatim Tango ADB notice | Complete for this snapshot |
 | GitHub / npm publication | Public GitHub repository and Git-based DSH installer; no npm publication | Git installation available |
 | First-run DSH configuration | Built-in defaults, DSH Configure form, explicit target approval, no JSON or environment variable; settings RPC and approved loopback diagnostic tested | PC Web; mobile not verified |
+| LAN device picker | Owner-triggered mDNS discovery; manual selection and separate authorization. Automated synthetic advertisements and official DSH route checks. | PC implementation; home-network, HarmonyOS and vehicle tests deferred |
 | HarmonyOS DSHM | Need installed version, embedded core version and supported plugin-load method | Requires phone validation |
 | BYD head unit | Verify legacy RSA TCP vs TLS pairing, one approved property read, and clean close while parked | Requires real device |
 | Extended diagnostics | Review permissions, output and safety for additional typed operations separately | Outside first snapshot |

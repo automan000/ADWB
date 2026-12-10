@@ -95,6 +95,17 @@ try{
       assert.equal(enter.status,303);
       const cookie=enter.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
       assert(cookie);
+      if(installSource){
+        const path=launch.origin+'/api/adwb/discover';
+        const rejected=await fetch(path,{method:'POST',headers:{'x-adwb-discover':'1'}});
+        assert.equal(rejected.status,401);
+        const wrongOrigin=await fetch(path,{method:'POST',headers:{cookie,origin:'https://invalid.example','x-adwb-discover':'1'}});
+        assert.equal(wrongOrigin.status,403);
+        const missingIntent=await fetch(path,{method:'POST',headers:{cookie,origin:launch.origin}});
+        assert.equal(missingIntent.status,400);
+        assert.deepEqual(await missingIntent.json(),{error:'invalid-request'});
+        console.log('PASS: authenticated DSH discovery route rejects untrusted, cross-origin, and missing-intent requests without multicast');
+      }
       const home=await fetch(launch.origin,{headers:{cookie},signal:AbortSignal.timeout(4000)});
       assert.equal(home.status,200);
       const html=await home.text();

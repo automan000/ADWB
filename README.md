@@ -28,6 +28,8 @@ The Git package includes prebuilt JavaScript and the DSH bundle manifest. No npm
 
 **First device:** Enable the bundle if the installer offers **Enable now**, then open **Plugins → dsh-adwb → Configure** on the ADWB row. Enter the device's private IPv4 address, confirm read-only authorization, and save. Port `5555` is filled in automatically. The key path can stay blank if the DSH Host's `~/.android/adbkey` is already approved by that device; otherwise enter the absolute path to an approved local key. Never paste key contents. No JSON file or environment variable is needed. Saving does not contact the device; the next permitted Agent diagnostic does. Changing the target requires confirming it again; clear authorization and save to block subsequent calls.
 
+**Find a device on the same network:** Click **Find devices on the local network** in ADWB’s configuration. The DSH Host briefly looks for mDNS ADB advertisements. Choose a legacy candidate to fill in its IP and port, then verify it and authorize it yourself. TLS candidates are labeled but cannot be selected. Discovery does not verify identity, scan ports, or connect to ADB. If the device does not advertise or the network blocks multicast, enter its address manually.
+
 This is the PC plugin. HarmonyOS DSHM import, its settings UI, and its access to an approved key are not yet verified.
 
 To remove the bundle:
