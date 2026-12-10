@@ -1,0 +1,16 @@
+# ADWB progress and open issues
+
+| Work | Evidence | State |
+| --- | --- | --- |
+| Development environment | Dot Cloud: Node 24.22.3, npm 11.21.3, Git 2.56.1; official dsh 0.2.2-rc.5 installed separately | Complete |
+| CLI and Tango transport | 9 loopback tests, normal and --jitless: accepted/rejected RSA challenge, legacy/v2 Shell, fixed file read, deadline, endpoint and operation restrictions | Complete |
+| Official Harness plugin | Standard headless Agent dispatch with loopback model fixture and mock adbd; returns parsed Android SDK 34 | Complete for cloud mock |
+| Third-party notices | Lockfile inventory, six runtime licenses and verbatim Tango ADB notice | Complete for this snapshot |
+| GitHub / npm publication | Git source snapshot prepared; not yet published | Pending GitHub repository access |
+| HarmonyOS DSHM | Need installed version, embedded core version and supported plugin-load method | Requires phone validation |
+| BYD head unit | Verify legacy RSA TCP vs TLS pairing, one approved property read, and clean close while parked | Requires real device |
+| Extended diagnostics | Review permissions, output and safety for additional typed operations separately | Outside first snapshot |
+
+## Next acceptance gate
+
+Load the module using a supported phone import and repeat the one-property check against a mock first. Then test the property read on the already authorized, parked head unit. If it uses Android wireless TLS, stop at unsupported mode; neither the mock nor the cloud jitless check proves mobile compatibility.

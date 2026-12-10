@@ -1,0 +1,34 @@
+{
+  "name": "agent-adb-toolkit",
+  "version": "0.1.0",
+  "description": "Owner-configured, read-only Android diagnostics using Tango ADB",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:jitless": "npm run build && node --jitless --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@yume-chan/adb": "2.6.4",
+    "@yume-chan/stream-extra": "2.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "7.0.2"
+  },
+  "bin": {
+    "agent-adb": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "PROGRESS.md"
+  ]
+}

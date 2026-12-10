@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.pem
+*.key
+*.der
+adbkey*
+device.local.json
+.env*
