@@ -10,7 +10,7 @@ The project ships an independent TypeScript CLI and a DeepSeek Harness plugin. T
 
 ## Install the plugin in DeepSeek Harness (PC)
 
-Tested with official DSH 0.2.2-rc.5 on Linux. In a terminal with the official dsh CLI:
+Tested with official DSH 0.2.2-rc.5 and pnpm 11.25.0 on Linux. The DSH plugin manager requires pnpm on PATH (if missing, install it with npm install -g pnpm@11.25.0). In a terminal with the official dsh CLI:
 
     dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
 
