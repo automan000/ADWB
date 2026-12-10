@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
-import {spawn} from 'node:child_process';
+import {spawn,execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {generateKeyPairSync,randomUUID} from 'node:crypto';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -11,6 +12,7 @@ import {mockAdbd} from '../test/mock-adbd.mjs';
 
 const dsh=process.argv[2];
 const profile=process.argv[3]??'headless';
+const installSource=process.argv[4];
 assert(['headless','web'].includes(profile),'Optional profile must be headless or web');
 assert(dsh && dsh.startsWith('/'),'Pass absolute path to official dsh CLI');
 const dir=await mkdtemp(join(tmpdir(),'adb-dsh-test-'));
@@ -52,7 +54,7 @@ try{
   await writeFile(keyFile,privateKey.export({format:'der',type:'pkcs8'}),{mode:0o600});
   await writeFile(device,JSON.stringify({host:'127.0.0.1',port:mock.port,keyFile,authorized:true}),{mode:0o600});
   await writeFile(patch,[
-    '- insert:','    - id: agent-adb-toolkit','      name: '+JSON.stringify(resolve('dist/dsh-plugin.js')),
+    ...installSource ? [] : ['- insert:','    - id: agent-adb-toolkit','      name: '+JSON.stringify(resolve('dist/dsh-plugin.js'))],
     '- id: llm-pi-ai','  config:','    providers:','      fixture:',
     '        apiKeyEnv: ADB_FIXTURE_API_KEY','        api: openai-completions',
     '        baseURL: http://127.0.0.1:'+http.address().port+'/v1',
@@ -61,6 +63,17 @@ try{
   ].join('\n'));
   // Intentionally do not inherit model-service credentials or proxy settings.
   const env={PATH:process.env.PATH,HOME:dir,DSH_HOME:join(dir,'dsh'),AGENT_ADB_CONFIG:device,ADB_FIXTURE_API_KEY:'synthetic-local-only'};
+  if(installSource){
+    const installEnv={...env};
+    for(const name of ['HTTPS_PROXY','HTTP_PROXY','NO_PROXY','https_proxy','http_proxy','no_proxy','npm_config_registry','npm_config_cache','COREPACK_HOME','NODE_USE_ENV_PROXY','NODE_EXTRA_CA_CERTS','NPM_CONFIG_PROXY','NPM_CONFIG_HTTPS_PROXY','NPM_CONFIG_HTTP_PROXY','NPM_CONFIG_NOPROXY','npm_config_proxy','npm_config_https_proxy','npm_config_http_proxy','npm_config_noproxy']){
+      if(process.env[name]!==undefined)installEnv[name]=process.env[name];
+    }
+    const runFile=promisify(execFile);
+    await runFile(dsh,['plugin','--profile',profile,'add',installSource,'--ignore-scripts'],{cwd:dir,env:installEnv,timeout:120000});
+    const {stdout}=await runFile(dsh,[profile,'--dump-config'],{cwd:dir,env,timeout:15000});
+    assert.match(stdout,/name:.*dsh-adwb/);
+    console.log('PASS: installed native dsh-adwb bundle in isolated '+profile+' profile (no install scripts)');
+  }
   if(profile==='web'){
     const port='0';
     const p=spawn(dsh,['web','--patch',patch,'--no-open','--port',port],{cwd:dir,env,stdio:['ignore','pipe','pipe']});

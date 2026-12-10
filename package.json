@@ -1,12 +1,11 @@
 {
-  "name": "agent-adb-toolkit",
+  "name": "dsh-adwb",
   "version": "0.1.0",
   "description": "Owner-configured, read-only Android diagnostics using Tango ADB",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
-    "test:jitless": "npm run build && node --jitless --test test/*.test.mjs",
-    "prepack": "npm run build"
+    "test:jitless": "npm run build && node --jitless --test test/*.test.mjs"
   },
   "license": "MIT",
   "type": "module",
@@ -22,13 +21,25 @@
     "agent-adb": "dist/cli.js"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "0.2.2-rc.5"
   },
   "files": [
     "dist",
     "licenses",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
-    "PROGRESS.md"
-  ]
+    "PROGRESS.md",
+    "cordis.patch.yml"
+  ],
+  "main": "./dist/dsh-plugin.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/automan000/ADWB.git"
+  }
 }

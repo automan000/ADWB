@@ -19,4 +19,6 @@ jobs:
       - run: npm run test:jitless
       - run: npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts @deepseek-ai/dsh@0.2.2-rc.5
       - run: node scripts/dsh-smoke.mjs "$RUNNER_TEMP/dsh/node_modules/.bin/dsh"
-      - run: node scripts/dsh-smoke.mjs "$RUNNER_TEMP/dsh/node_modules/.bin/dsh" web
+      - run: git diff --exit-code -- dist
+      - run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - run: node scripts/dsh-smoke.mjs "$RUNNER_TEMP/dsh/node_modules/.bin/dsh" web "$RUNNER_TEMP/dsh-adwb-0.1.0.tgz"

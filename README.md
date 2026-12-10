@@ -8,6 +8,20 @@ ADWB stands for **Android Debugging Without the Binary**. It is designed for **D
 
 The project ships an independent TypeScript CLI and a DeepSeek Harness plugin. The compiled Toolkit uses Node.js and Tango ADB for packet serialization, authentication, subprocess and SYNC. It needs no native ADB, Android SDK, WASM, or child processes.
 
+## Install the plugin in DeepSeek Harness (PC)
+
+Tested with official DSH 0.2.2-rc.5 on Linux. In a terminal with the official dsh CLI:
+
+    dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
+
+The Git package includes prebuilt JavaScript and the native DSH bundle manifest. No npm publication or install-time build is required. Pin a reviewed commit for a reproducible install by appending #<commit-sha> to the GitHub package spec.
+
+Set AGENT_ADB_CONFIG to the absolute path of an owner-managed config (see below), then start dsh web. No tool is registered without an explicit config. Installing the bundle does not authorize a device. Do not apply the developer overlay as well as installing the bundle. This is a PC Harness package, not a HarmonyOS app or a verified mobile DSHM import link.
+
+To remove the bundle:
+
+    dsh plugin --profile web remove dsh-adwb
+
 ## Build and verify without a device
 
     npm ci
@@ -36,9 +50,9 @@ Only literal private IPv4 or loopback endpoints are accepted. Use an unencrypted
 
 The last operation reads only /system/etc/hosts, up to 64 KiB, and writes local stdout. It is not exposed to the Agent. It is a SYNC smoke operation; the file may not exist on all devices. No write, interactive shell, reboot, sideload, forwarding, pairing or vehicle-control interface exists.
 
-## DeepSeek Harness plugin
+## DeepSeek Harness plugin: development overlay
 
-After building, put this in an owner-managed overlay (substitute the absolute build path):
+When developing without an installed bundle, build locally and put this in an owner-managed overlay (substitute the absolute build path):
 
     - insert:
         - id: agent-adb-toolkit
@@ -51,6 +65,11 @@ Set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh web --pa
 Only traditional, already enabled TCP ADB with an already approved RSA key is supported. Android 11+ wireless pairing/TLS is not implemented, and a connection that skips RSA authentication is rejected. Traditional ADB does not authenticate the device to the client and is not encrypted. Use a trusted, isolated local link, verify the endpoint independently, and never expose ADB to the internet. The Toolkit never turns on ADB. For a vehicle, validate only while parked. Return values are format-limited, but Harness may send them to its configured model provider; phone-local execution does not imply local inference.
 
 See [Progress](PROGRESS.md) for mobile validation milestones and [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses.
+
+To reproduce the native installer test with a built package:
+
+    npm pack --ignore-scripts
+    node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web "$(pwd)/dsh-adwb-0.1.0.tgz"
 
 ## Acknowledgments
 

@@ -1,0 +1,3 @@
+- insert:
+    - id: agent-adb-toolkit
+      name: dsh-adwb
