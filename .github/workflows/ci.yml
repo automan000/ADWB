@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        dsh: ['0.2.2-rc.5', '0.2.3-alpha.3']
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,7 +21,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run test:jitless
-      - run: npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts @deepseek-ai/dsh@0.2.2-rc.5
+      - run: npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts "@deepseek-ai/dsh@${{ matrix.dsh }}"
       - run: node scripts/dsh-smoke.mjs "$RUNNER_TEMP/dsh/node_modules/.bin/dsh"
       - run: git diff --exit-code -- dist
       - run: npm install --global --ignore-scripts pnpm@11.25.0

@@ -18,7 +18,7 @@ In official DSH Web, open **Plugins → Install a third-party plugin** and paste
 github:automan000/ADWB
 ```
 
-Or use the official CLI (Linux test environment: DSH `0.2.2-rc.5`, pnpm `11.25.0` on PATH):
+Or use the official CLI (Linux test environment: DSH `0.2.2-rc.5` or `0.2.3-alpha.3`, pnpm `11.25.0` on PATH):
 
 ```sh
 dsh plugin --profile web add github:automan000/ADWB --ignore-scripts

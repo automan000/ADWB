@@ -18,7 +18,7 @@ ADWB 是 **Android Debugging Without the Binary** 的缩写。项目面向移动
 github:automan000/ADWB
 ```
 
-也可以用官方命令行安装（Linux 测试环境：DSH `0.2.2-rc.5`，`PATH` 上有 pnpm `11.25.0`）：
+也可以用官方命令行安装（Linux 测试环境：DSH `0.2.2-rc.5` 或 `0.2.3-alpha.3`，`PATH` 上有 pnpm `11.25.0`）：
 
 ```sh
 dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
