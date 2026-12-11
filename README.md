@@ -1,94 +1,127 @@
 # ADWB
 
-English · [简体中文](README.zh-CN.md)
+简体中文 · [English](https://github.com/automan000/ADWB/blob/main/README.en.md)
 
-**Direct Android debugging without the native `adb` binary.**
+**无需原生 `adb`，在 DeepSeek Harness 里做只读 Android 诊断。**
 
-ADWB stands for **Android Debugging Without the Binary**. It is designed for **DeepSeek Harness on mobile devices**, with HarmonyOS DSHM as the first target: run owner-approved, read-only Android diagnostics from a phone without a computer in the loop.
+## 鸿蒙手机：安装、配置、试跑
 
-**Status:** The CLI and standard DeepSeek Harness plugin have passed Linux-based mock tests. Mobile DSHM integration and real-device compatibility are not yet verified.
+### 1. 安装并启用
 
-The project ships an independent TypeScript CLI and a DeepSeek Harness plugin. The compiled Toolkit uses Node.js and Tango ADB for packet serialization, authentication, subprocess and SYNC. It needs no native ADB, Android SDK, WASM, or child processes.
-
-## Install the plugin in DeepSeek Harness (PC)
-
-In official DSH Web, open **Plugins → Install a third-party plugin** and paste this package spec:
+在 DSHM 里打开「插件 → 安装第三方插件」，粘贴下面这一行，然后点「立即启用」。
 
 ```text
 github:automan000/ADWB
 ```
 
-Or use the official CLI (Linux test environment: DSH `0.2.2-rc.5` or `0.2.3-alpha.3`, pnpm `11.25.0` on PATH):
+**已验证：** DSHM（核心 `0.2.3-alpha.3`）可安装、启用并打开配置页。官方桌面 DSH `0.2.2-rc.5` 和 `0.2.3-alpha.3` 均通过模拟测试；鸿蒙上的局域网发现和比亚迪车机实读还待验证。
+
+### 2. 打开两层配置入口
+
+**插件 → 已安装 → `dsh-adwb` → 包详情里的「包含的组件」→ 点 `agent-adb-toolkit` 这一行（右侧有 ›）→「ADWB 设备设置」。**
+
+配置入口在**组件行**，不在插件卡片上，也不在包详情顶部。
+
+1. **设备 IPv4 地址和端口：** 手机和车机接同一个可信局域网。可点「查找局域网设备」后手选，搜不到就手填车机地址。端口默认 `5555`，以车机实际设置为准。搜索不会扫端口或连接车机。
+2. **已认可的密钥路径：** 只有车机已认可 **当前 DSHM Host** 的 `~/.android/adbkey` 时才留空。否则填写车机已认可、且手机上这个 Host 能读取的密钥绝对路径。不要粘贴私钥内容。车机认可过电脑上的密钥，不等于认可手机的密钥。
+3. **勾选只读授权并保存。** 保存不会连接车机。换目标后要重新确认；取消勾选并保存可撤销后续工具调用的授权。无需终端、JSON 或环境变量。
+
+### 3. 在 DSHM 会话里发一句话
+
+先确认车已停稳，并且车机已开启**传统 TCP ADB**。ADWB 目前不支持 Android 无线配对或 TLS 无线调试。
+
+```text
+只调用 adb_android_version，preset 用 android-sdk，读取 Android SDK 级别。不要用终端。
+```
+
+```text
+只调用 adb_android_version，preset 用 android-release，读取 Android 系统版本。不要用终端。
+```
+
+看工具调用记录：确实调用了 `adb_android_version`，且返回了 `value`，才算跑通。第一条返回 SDK 数字，第二条返回系统版本字符串。两条都是只读，不支持任意 Shell 命令或车辆控制。
+
+**卡住时：** 找不到入口先回包详情看组件行；提示未授权就检查勾选后是否保存；搜不到可手填；已授权但连接失败，优先核对车机的 IP、端口、调试模式和它认可的密钥。搜索到设备也不证明其身份。
+
+## 官方桌面 DSH
+
+官方 DSH Web 同样可在「插件 → 安装第三方插件」粘贴上面的 GitHub 地址，或在终端运行：
 
 ```sh
 dsh plugin --profile web add github:automan000/ADWB --ignore-scripts
 ```
 
-The Git package includes prebuilt JavaScript and the DSH bundle manifest. No npm publication or install-time build is required. Appending `#<commit-sha>` pins ADWB source, not versions of all transitive dependencies.
+测试使用 pnpm `11.25.0`，CLI 安装时需在 `PATH` 中。包含预编译 JavaScript，不需要 npm 发布或安装时构建。在 GitHub 地址后加 `#<commit-sha>` 可固定 ADWB 源码，但不会锁定所有传递依赖。卸载可运行 `dsh plugin --profile web remove dsh-adwb`。
 
-**First device:** Enable the bundle if the installer offers **Enable now**, then open **Plugins → dsh-adwb → Configure** on the ADWB row. Enter the device's private IPv4 address, confirm read-only authorization, and save. Port `5555` is filled in automatically. The key path can stay blank if the DSH Host's `~/.android/adbkey` is already approved by that device; otherwise enter the absolute path to an approved local key. Never paste key contents. No JSON file or environment variable is needed. Saving does not contact the device; the next permitted Agent diagnostic does. Changing the target requires confirming it again; clear authorization and save to block subsequent calls.
+ADWB 是 **Android Debugging Without the Binary** 的缩写。项目还提供独立 TypeScript CLI，复用 Tango ADB，不依赖原生 ADB、Android SDK、WASM 或外部子进程。
 
-**Find a device on the same network:** Click **Find devices on the local network** in ADWB’s configuration. The DSH Host briefly looks for mDNS ADB advertisements. Choose a legacy candidate to fill in its IP and port, then verify it and authorize it yourself. TLS candidates are labeled but cannot be selected. Discovery does not verify identity, scan ports, or connect to ADB. If the device does not advertise or the network blocks multicast, enter its address manually.
+## 无需真机：构建和测试
 
-This is the PC plugin. HarmonyOS DSHM import, its settings UI, and its access to an approved key are not yet verified.
+在仓库根目录运行：
 
-To remove the bundle:
+```sh
+npm ci
+npm test
+npm run test:jitless
+node dist/cli.js --help
+```
 
-    dsh plugin --profile web remove dsh-adwb
+模拟服务仅监听本机回环地址，使用临时 RSA 密钥。以下命令运行官方 Harness 集成测试，不需要真实模型账号：
 
-## Build and verify without a device
+```sh
+npm install --prefix /tmp/agent-adb-harness @deepseek-ai/dsh@0.2.2-rc.5
+node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh
+node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web
+```
 
-    npm ci
-    npm test
-    npm run test:jitless
+带 `web` 参数的测试会启动 Linux 上的官方 `dsh web`，读取 Web UI 的 HTML，再通过会话 API 发送请求。实际 Harness Agent 调用插件，从通过认证的本机 Mock adbd 读到 SDK 版本 `34`。模型由本地测试替身模拟。测试不覆盖浏览器渲染、真实模型自主选择工具、鸿蒙 DSHM 或车机。
 
-Then run node dist/cli.js --help. The mock server listens only on loopback and uses ephemeral RSA keys. To run the official Harness integration test without a live model account:
+## 独立 CLI 的设备所有者配置
 
-    npm install --prefix /tmp/agent-adb-harness @deepseek-ai/dsh@0.2.2-rc.5
-    node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh
-    node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web
+把 JSON 配置和设备已授权的 RSA 私钥放在 Agent 不可写的工作区之外。私钥只应由所有者访问，不要贴到提示词、日志或 Issue 中。请将示例里的地址和路径替换为已核实的值。`authorized: true` 是本地明确授权开关，不是设备所有权证明。
 
-The optional web argument exercises the official PC Web profile on Linux: start the official dsh web command, fetch the Web UI HTML, and send a prompt through the Web session API. The actual Harness Agent loads the plugin and returns SDK 34 from an authenticated loopback Mock adbd. The model is a local fixture. This does not test browser rendering, real model tool choice, mobile DSHM, or a vehicle.
+```json
+{"authorized":true,"host":"192.168.1.20","port":5555,"keyFile":"/private/owner/adb-approved.pem","timeoutMs":5000}
+```
 
-## Owner configuration for the standalone CLI
+只接受直接填写的私有 IPv4 或回环地址。使用未加密的 RSA-2048 PEM 或 PKCS#8 DER 私钥。CLI 只接受以下三种操作：
 
-Keep the JSON and previously approved RSA private key outside the agent's writable workspace. The key must be accessible only to its owner and never pasted into prompts, logs or issues. Adjust sample values to the verified endpoint. The authorized flag is explicit local opt-in, not proof of ownership.
+```sh
+node dist/cli.js --config /private/owner/device.local.json android-sdk
+node dist/cli.js --config /private/owner/device.local.json android-release
+node dist/cli.js --config /private/owner/device.local.json pull-hosts > hosts-copy.txt
+```
 
-    {"authorized":true,"host":"192.168.1.20","port":5555,"keyFile":"/private/owner/adb-approved.pem","timeoutMs":5000}
+最后一项只读取 `/system/etc/hosts`，最多 64 KiB，内容写到本地标准输出。它用于验证 SYNC 文件读取，不向 Agent 暴露；部分设备可能没有这个文件。工具不提供写入、交互式 Shell、重启、侧载、端口转发、配对或车辆控制接口。
 
-Only literal private IPv4 or loopback endpoints are accepted. Use an unencrypted RSA-2048 PEM or PKCS#8 DER. The CLI accepts only:
+## DeepSeek Harness 插件：开发用 overlay
 
-    node dist/cli.js --config /private/owner/device.local.json android-sdk
-    node dist/cli.js --config /private/owner/device.local.json android-release
-    node dist/cli.js --config /private/owner/device.local.json pull-hosts > hosts-copy.txt
+未安装插件包时，可以先在本地构建，再由所有者维护以下 overlay。请把路径改成实际构建产物的绝对路径。
 
-The last operation reads only /system/etc/hosts, up to 64 KiB, and writes local stdout. It is not exposed to the Agent. It is a SYNC smoke operation; the file may not exist on all devices. No write, interactive shell, reboot, sideload, forwarding, pairing or vehicle-control interface exists.
+```yaml
+- insert:
+    - id: agent-adb-toolkit
+      name: '/path/to/agent-adb-toolkit/dist/dsh-plugin.js'
+      config:
+        useLegacyEnv: true
+```
 
-## DeepSeek Harness plugin: development overlay
+仅在使用这个开发用 overlay 时，把 `AGENT_ADB_CONFIG` 设为配置 JSON 的绝对路径。PC Web UI 使用 `dsh web --patch /path/to/overlay.yml`，无界面测试使用 `dsh headless --patch /path/to/overlay.yml`。插件工具 `adb_android_version` 只接受 `android-sdk` 和 `android-release`；未授权设备时，调用会在打开连接前被拒绝。不要把开发用 overlay 和已安装的插件包同时启用。请使用只读的 Harness 配置，并保护配置和密钥不被其他 Agent 工具访问。这里的限制只约束 ADWB，不约束 Harness 自带的 Shell、文件或模型服务插件。
 
-When developing without an installed bundle, build locally and put this in an owner-managed overlay (substitute the absolute build path):
+## 安全与兼容性
 
-    - insert:
-        - id: agent-adb-toolkit
-          name: '/path/to/agent-adb-toolkit/dist/dsh-plugin.js'
-          config:
-            useLegacyEnv: true
+仅支持设备上已经启用的传统 TCP ADB，且须使用设备已经批准的 RSA 密钥。不支持 Android 11 及以上的无线配对 / TLS；跳过 RSA 认证的连接会被拒绝。传统 ADB 不加密，也不会向客户端验证设备身份。请在可信、隔离的本地网络中使用，独立核实目标地址，切勿将 ADB 暴露到互联网。ADWB 不会开启设备的 ADB。车机验证只应在车辆停稳后进行。返回值虽有格式限制，Harness 仍可能将它们发送给所配置的模型服务；在手机上运行不等于在手机上推理。
 
-For this development-only overlay, set AGENT_ADB_CONFIG to the absolute owner-managed JSON path. Start dsh web --patch /path/to/overlay.yml for the PC Web UI, or dsh headless --patch /path/to/overlay.yml for unattended tests. The tool is adb_android_version and accepts only android-sdk or android-release. With no authorized device, it rejects before opening a connection. Do not combine the developer overlay with an installed bundle. Use a read-only Harness profile and protect config and key from other agent tools. Restrictions here apply to this Toolkit, not to the host's independent shell, file, or provider plugins.
+参见[项目进度](PROGRESS.md)和[第三方许可声明](THIRD_PARTY_NOTICES.md)。
 
-## Security and compatibility
+要使用构建好的插件包复现原生安装测试：
 
-Only traditional, already enabled TCP ADB with an already approved RSA key is supported. Android 11+ wireless pairing/TLS is not implemented, and a connection that skips RSA authentication is rejected. Traditional ADB does not authenticate the device to the client and is not encrypted. Use a trusted, isolated local link, verify the endpoint independently, and never expose ADB to the internet. The Toolkit never turns on ADB. For a vehicle, validate only while parked. Return values are format-limited, but Harness may send them to its configured model provider; phone-local execution does not imply local inference.
+```sh
+npm pack --ignore-scripts
+node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web "$(pwd)/dsh-adwb-0.1.0.tgz"
+```
 
-See [Progress](PROGRESS.md) for mobile validation milestones and [third-party notices](THIRD_PARTY_NOTICES.md) for dependency licenses.
+## 致谢
 
-To reproduce the native installer test with a built package:
-
-    npm pack --ignore-scripts
-    node scripts/dsh-smoke.mjs /tmp/agent-adb-harness/node_modules/.bin/dsh web "$(pwd)/dsh-adwb-0.1.0.tgz"
-
-## Acknowledgments
-
-- [Tango ADB (ya-webadb)](https://github.com/yume-chan/ya-webadb), by Simon Chan and contributors, provides the ADB protocol implementation used by ADWB. The [original MIT notice](licenses/Tango-ADB-MIT.txt) is included.
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), by DeepSeek AI and contributors, provides the plugin and agent runtime. See the [official Web UI quickstart](https://deepseek-harness.github.io/deepseek-harness/en/guide/quickstart).
-- [DSHM](https://github.com/sol5766/dshm), by sol5766 and contributors, brings DeepSeek Harness to HarmonyOS and is ADWB’s first mobile target. ADWB is independent; DSHM compatibility is not yet verified.
+- [Tango ADB（ya-webadb）](https://github.com/yume-chan/ya-webadb)：Simon Chan 和贡献者提供了 ADWB 使用的 ADB 协议实现。仓库保留其[原始 MIT 许可声明](licenses/Tango-ADB-MIT.txt)。
+- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)：DeepSeek AI 和贡献者提供了插件与 Agent 运行环境。参见[官方 Web UI 快速上手](https://deepseek-harness.github.io/deepseek-harness/en/guide/quickstart)。
+- [DSHM](https://github.com/sol5766/dshm)：sol5766 和贡献者将 DeepSeek Harness 带到鸿蒙。DSHM 是 ADWB 的首个移动端目标；ADWB 独立开发。

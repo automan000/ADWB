@@ -34,7 +34,8 @@
     "README.md",
     "PROGRESS.md",
     "cordis.patch.yml",
-    "README.zh-CN.md"
+    "README.zh-CN.md",
+    "README.en.md"
   ],
   "main": "./dist/dsh-plugin.js",
   "dsh": {
